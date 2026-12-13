@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 import lombok.*;
 import lombok.experimental.ExtensionMethod;
 import net.lopymine.ip.extension.NativeImageExtension;
-import net.lopymine.ip.family.FamilyParticleData.TextureExtractMode;
+import net.lopymine.ip.config.particle.PaletteTextures.PaletteSource;
 import net.lopymine.ip.family.generation.*;
 import net.lopymine.ip.t2o.*;
 import net.lopymine.ip.utils.iac.RenderedItemImage;
@@ -35,8 +35,8 @@ public class BaseTextureGenerationManager {
 			return load;
 		}
 
-		RenderedItemImage renderedItemImage = Optional.ofNullable(cache.getImages().get(item, TextureExtractMode.ITEM)).orElseGet(
-				() -> ItemRenderingManager.renderItemImage(item, itemId, TextureExtractMode.ITEM, FAMILY_CELL_SIZE)
+		RenderedItemImage renderedItemImage = Optional.ofNullable(cache.getImages().get(item, PaletteSource.ITEM)).orElseGet(
+				() -> ItemRenderingManager.renderItemImage(item, itemId, PaletteSource.ITEM, FAMILY_CELL_SIZE)
 		);
 		if (renderedItemImage == null) {
 			return null;

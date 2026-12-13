@@ -20,10 +20,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = AbstractContainerScreen.class, priority = 950)
 public class HandledScreenMixin {
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractFloatingItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/item/ItemStack;II)V"), method = "extractCarriedItem")
+	private void offsetItem(AbstractContainerScreen<?> instance, GuiGraphicsExtractor context, ItemStack stack, int x, int y, Operation<Void> original) {
+		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
+			original.call(instance, context, stack, x, y);
+			return;
+		}
+		CursorItemRenderer.getInstance().render(context, stack, context.mouseX(), context.mouseY(), x, y, (mx, my) -> original.call(instance, context, stack, mx, my));
+	}
+	*///?} elif >=26.1 {
 	@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractFloatingItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V"), method = "extractCarriedItem")
 	private void offsetItem(AbstractContainerScreen<?> instance, GuiGraphicsExtractor context, ItemStack stack, int x, int y, String amountText, Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int mouseX, @Local(argsOnly = true, ordinal = 1) int mouseY) {
 		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
+			original.call(instance, context, stack, x, y, amountText);
 			return;
 		}
 		CursorItemRenderer.getInstance().render(context, stack, mouseX, mouseY, x, y, (mx, my) -> original.call(instance, context, stack, mx, my, amountText));
@@ -32,6 +42,7 @@ public class HandledScreenMixin {
 	/*@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderFloatingItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V"), method = "renderCarriedItem")
 	private void offsetItem(AbstractContainerScreen<?> instance, GuiGraphicsExtractor context, ItemStack stack, int x, int y, String amountText, Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int mouseX, @Local(argsOnly = true, ordinal = 1) int mouseY) {
 		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
+			original.call(instance, context, stack, x, y, amountText);
 			return;
 		}
 		CursorItemRenderer.getInstance().render(context, stack, mouseX, mouseY, x, y, (mx, my) -> original.call(instance, context, stack, mx, my, amountText));
@@ -45,6 +56,7 @@ public class HandledScreenMixin {
 	@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderFloatingItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", ordinal = 0), method = "render")
 	private void offsetItem(AbstractContainerScreen<?> instance, GuiGraphicsExtractor context, ItemStack stack, int x, int y, String amountText, Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int mouseX, @Local(argsOnly = true, ordinal = 1) int mouseY) {
 		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
+			original.call(instance, context, stack, x, y, amountText);
 			return;
 		}
 		context.push();

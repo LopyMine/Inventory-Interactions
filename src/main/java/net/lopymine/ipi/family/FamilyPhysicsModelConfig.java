@@ -1,23 +1,31 @@
 package net.lopymine.ipi.family;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import java.util.*;
 import lombok.*;
-import net.lopymine.ip.family.FamilyParticleConfig.WhitelistAndBlacklist;
 import net.lopymine.ipi.config.model.PhysicsModelConfig;
 import net.lopymine.ipi.config.physics.PhysicsConfig;
 import net.lopymine.ipi.resourcepack.manager.PhysicsModelsConfigsManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import static com.mojang.serialization.codecs.RecordCodecBuilder.create;
-import static net.lopymine.ip.family.FamilyParticleConfig.COMPATIBLE_CODEC;
-import static net.lopymine.ip.family.FamilyParticleConfig.LIST_CODEC;
 import static net.lopymine.mossylib.utils.CodecUtils.option;
 
 @Getter
 @Setter
 @AllArgsConstructor
 public class FamilyPhysicsModelConfig {
+
+	public static final Codec<ArrayList<String>> COMPATIBLE_CODEC = Codec.either(Codec.BOOL, Codec.STRING.listOf()).xmap((either) -> {
+		var mapped = either.mapLeft((bl) -> new ArrayList<>(List.of(bl ? "#all" : "#none")));
+		return new ArrayList<>(mapped.right().orElseGet(() -> mapped.left().orElseThrow()));
+	}, Either::right);
+
+	public static final Codec<WhitelistAndBlacklist> LIST_CODEC = Codec.either(Codec.STRING.listOf(), WhitelistAndBlacklist.CODEC).xmap((either) -> {
+		return either.left().map((list) -> new WhitelistAndBlacklist(new ArrayList<>(), new ArrayList<>(list)))
+				.orElseGet(() -> either.right().orElseThrow());
+	}, (lists) -> Either.left(lists.getWhitelist()));
 
 	public static final Codec<FamilyPhysicsModelConfig> CODEC = create((instance) -> instance.group(
 			option("special_markers", new WhitelistAndBlacklist(), LIST_CODEC, FamilyPhysicsModelConfig::getSpecialMarkers),
@@ -91,6 +99,24 @@ public class FamilyPhysicsModelConfig {
 		@Override
 		public String getSerializedName() {
 			return this.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	@Getter
+	@Setter
+	@AllArgsConstructor
+	public static class WhitelistAndBlacklist {
+
+		public static final Codec<WhitelistAndBlacklist> CODEC = create((instance) -> instance.group(
+				option("blacklist", new ArrayList<>(), Codec.STRING, WhitelistAndBlacklist::getBlacklist),
+				option("whitelist", new ArrayList<>(), Codec.STRING, WhitelistAndBlacklist::getWhitelist)
+		).apply(instance, WhitelistAndBlacklist::new));
+
+		private ArrayList<String> blacklist;
+		private ArrayList<String> whitelist;
+
+		public WhitelistAndBlacklist() {
+			this(new ArrayList<>(), new ArrayList<>());
 		}
 	}
 }

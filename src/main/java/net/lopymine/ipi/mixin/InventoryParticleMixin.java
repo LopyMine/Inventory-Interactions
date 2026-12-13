@@ -17,12 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ParticleSpawner.class)
 public class InventoryParticleMixin {
 
-	@Shadow private @Nullable ParticleSpawnArea spawnArea;
-
 	@WrapOperation(
 			at = @At(
 					value = "INVOKE",
-					target = "Lnet/lopymine/ip/element/mod/spawner/ParticleSpawner;offsetParticlePos(Lnet/lopymine/ip/element/mod/InventoryParticle;)V",
+					target = "Lnet/lopymine/ip/element/mod/spawner/ParticleSpawner;offsetParticlePos(Lnet/lopymine/ip/element/mod/InventoryParticle;Lnet/lopymine/ip/element/mod/spawner/IResolvedSpawnArea;)V",
 					remap = false
 			),
 			method = "createParticles(ILnet/lopymine/ip/element/mod/spawner/context/ParticleSpawnContext;Ljava/util/function/Consumer;)Ljava/util/List;",
@@ -31,22 +29,23 @@ public class InventoryParticleMixin {
 	private void offsetParticlePosWithRotation(
 			ParticleSpawner instance,
 			InventoryParticle particle,
+			@Nullable IResolvedSpawnArea area,
 			Operation<Void> original,
 			@Local(argsOnly = true) ParticleSpawnContext context
 	) {
 		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
-			original.call(instance, particle);
+			original.call(instance, particle, area);
 			return;
 		}
 		if (context != ParticleSpawnContext.CURSOR_CONTEXT) {
-			original.call(instance, particle);
+			original.call(instance, particle, area);
 			return;
 		}
 
 		CursorItem cursorItem = CursorItemRenderer.getInstance().getCursorItem();
 
 		DimensionOffset massCenter = cursorItem.getMassCenter();
-		IParticleSpawnPos particleSpawnPos = this.spawnArea == null ? null : this.spawnArea.getRandomPos(particle.getRandom());
+		IParticleSpawnPos particleSpawnPos = area == null ? null : area.getRandomPos(particle.getRandom());
 
 		double xOffset = 4.0D + 0.5D - massCenter.getOffsetX() - particle.getWidth() / 2.0D + (particleSpawnPos != null ? particleSpawnPos.getDetailedX() : 0.0D);
 		double yOffset = 4.0D + 0.5D - massCenter.getOffsetY() - particle.getHeight() / 2.0D + (particleSpawnPos != null ? particleSpawnPos.getDetailedY() : 0.0D);
