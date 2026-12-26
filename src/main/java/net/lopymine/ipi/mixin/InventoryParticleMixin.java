@@ -1,11 +1,8 @@
 package net.lopymine.ipi.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.lopymine.ip.element.mod.*;
 import net.lopymine.ip.element.mod.spawner.*;
-import net.lopymine.ip.element.mod.spawner.context.ParticleSpawnContext;
-import net.lopymine.ipi.config.InventoryInteractionsConfig;
 import net.lopymine.ipi.renderer.*;
 import net.lopymine.ipi.utils.*;
 import net.minecraft.util.RandomSource;
@@ -30,14 +27,9 @@ public class InventoryParticleMixin {
 			ParticleSpawner instance,
 			InventoryParticle particle,
 			@Nullable IResolvedSpawnArea area,
-			Operation<Void> original,
-			@Local(argsOnly = true) ParticleSpawnContext context
+			Operation<Void> original
 	) {
-		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
-			original.call(instance, particle, area);
-			return;
-		}
-		if (context != ParticleSpawnContext.CURSOR_CONTEXT) {
+		if (!CursorItemRenderer.getInstance().shouldAttachParticlesToCursorItem()) {
 			original.call(instance, particle, area);
 			return;
 		}
@@ -103,7 +95,7 @@ public class InventoryParticleMixin {
 			InventoryCursor cursor,
 			CallbackInfo ci
 	) {
-		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
+		if (!CursorItemRenderer.getInstance().shouldAttachParticlesToCursorItem()) {
 			return;
 		}
 

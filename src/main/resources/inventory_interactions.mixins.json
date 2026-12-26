@@ -8,6 +8,7 @@
 		"HandledScreenMixin",
 		"InventoryCursorMixin",
 		"InventoryParticleMixin",
+		"InventoryParticlesRendererMixin",
 		"ParticlesLinkingInfoMixin"
 	],
 	"injectors": {

@@ -1,6 +1,7 @@
 package net.lopymine.ipi.mixin;
 
 import net.lopymine.ip.element.mod.InventoryCursor;
+import net.lopymine.ip.renderer.InventoryParticlesRenderer;
 import net.lopymine.ipi.config.InventoryInteractionsConfig;
 import net.lopymine.ipi.renderer.CursorItemRenderer;
 import net.minecraft.world.item.ItemStack;
@@ -16,7 +17,11 @@ public abstract class InventoryCursorMixin {
 		if (!InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()) {
 			return;
 		}
-		CursorItemRenderer.getInstance().update(currentStack.getItem(), (InventoryCursor) (Object) (this));
+		InventoryCursor cursor = (InventoryCursor) (Object) (this);
+		if (cursor != InventoryParticlesRenderer.getInstance().getCursor()) {
+			return;
+		}
+		CursorItemRenderer.getInstance().update(currentStack.getItem(), cursor);
 	}
 
 }

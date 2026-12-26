@@ -1,10 +1,12 @@
 package net.lopymine.ipi.renderer;
 
+import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.experimental.ExtensionMethod;
 import net.lopymine.ip.element.base.IMovableElement;
 import net.lopymine.ip.element.mod.InventoryCursor;
 import net.lopymine.ip.renderer.InventoryParticlesRenderer;
+import net.lopymine.ipi.config.InventoryInteractionsConfig;
 import net.lopymine.ipi.config.model.PhysicsModel;
 import net.lopymine.ipi.resourcepack.manager.PhysicsModelsConfigsManager;
 import net.lopymine.mossylib.extension.DrawContextExtension;
@@ -20,11 +22,27 @@ public class CursorItemRenderer {
 
 	private final CursorItem cursorItem = new CursorItem();
 
+	private boolean spawningCursorParticles;
+
 	private CursorItemRenderer() {
 	}
 
 	public static CursorItemRenderer getInstance() {
 		return INSTANCE;
+	}
+
+	public <T> T spawnCursorParticles(Supplier<T> spawn) {
+		boolean previous = this.spawningCursorParticles;
+		this.spawningCursorParticles = true;
+		try {
+			return spawn.get();
+		} finally {
+			this.spawningCursorParticles = previous;
+		}
+	}
+
+	public boolean shouldAttachParticlesToCursorItem() {
+		return this.spawningCursorParticles && InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled();
 	}
 
 	public void render(GuiGraphicsExtractor context, ItemStack stack, int mouseX, int mouseY, int originalX, int originalY, Renderer drawItem) {
