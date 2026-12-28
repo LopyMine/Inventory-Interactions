@@ -1,32 +1,33 @@
 package net.lopymine.ipi.renderer;
 
+import com.mojang.blaze3d.platform.Window;
 import java.util.List;
 import lombok.*;
 import lombok.experimental.ExtensionMethod;
 import net.lopymine.ip.element.base.*;
 import net.lopymine.ipi.config.InventoryInteractionsConfig;
 import net.lopymine.ipi.config.model.*;
-import net.lopymine.ipi.config.physics.PhysicsConfig;
 import net.lopymine.ipi.family.generation.BaseTextureGenerationManager;
+import net.lopymine.ipi.physics.ItemPhysics;
 import net.lopymine.ipi.renderer.CursorItemRenderer.Renderer;
 import net.lopymine.ipi.resourcepack.manager.PhysicsModelsConfigsManager;
 import net.lopymine.ipi.utils.DimensionOffset;
 import net.lopymine.mossylib.extension.DrawContextExtension;
 import net.lopymine.mossylib.utils.ArgbUtils;
+import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.*;
-import org.joml.Vector2d;
 
 @Getter
 @Setter
 @ExtensionMethod(DrawContextExtension.class)
 public class CursorItem extends TickElement implements IMovableElement, IRotatableElement {
 
-	protected PhysicsConfig physicsConfig = PhysicsModelsConfigsManager.STANDARD_MODEL.getPhysicsConfig();
+	protected final ItemPhysics physics = new ItemPhysics();
+
 	protected DimensionOffset massCenter = PhysicsModelsConfigsManager.STANDARD_MODEL.getMassCenter();
 	protected DimensionOffset grabPos = PhysicsModelsConfigsManager.STANDARD_MODEL.getGrabPos();
-	protected double radius = 0.0D;
 
 	protected Item item = Items.AIR;
 
@@ -45,48 +46,50 @@ public class CursorItem extends TickElement implements IMovableElement, IRotatab
 	protected double angle = 0.0D;
 	protected double lastAngle = 0.0D;
 
-	protected double lastCursorSpeedX = 0.0D;
-	protected double lastCursorSpeedY = 0.0D;
+	protected long lastFrameTime = 0L;
 
 	public void reset(Item item, PhysicsModel model, double pivotX, double pivotY) {
-		this.physicsConfig = model.getPhysicsConfig();
-		this.massCenter    = model.getMassCenter();
-		this.grabPos       = model.getGrabPos();
-		this.radius        = model.getRadius();
-		this.item          = item;
+		this.massCenter = model.getMassCenter();
+		this.grabPos    = model.getGrabPos();
+		this.item       = item;
 
-		double radius = model.getRadius();
+		this.physics.reset(model, Math.toRadians(this.getLocalAngle()));
+		this.lastFrameTime = System.nanoTime();
 
-		DimensionOffset massCenter = model.getMassCenter();
-		DimensionOffset grabPos = model.getGrabPos();
-
-		double cos = (massCenter.x() - grabPos.x()) / radius;
-		double sin = (massCenter.y() - grabPos.y()) / radius;
-
-		this.x = pivotX + cos * radius;
-		this.y = pivotY + sin * radius;
+		this.x = pivotX + this.physics.getOffsetX();
+		this.y = pivotY + this.physics.getOffsetY();
 
 		this.lastX = this.x;
 		this.lastY = this.y;
 
-		this.lastSpeedX = 0.0F;
-		this.lastSpeedY = 0.0F;
+		this.lastSpeedX = 0.0D;
+		this.lastSpeedY = 0.0D;
 
-		this.speedX = 0.0F;
-		this.speedY = 0.0F;
+		this.speedX = 0.0D;
+		this.speedY = 0.0D;
 
-		double angleDeg = Math.toDegrees(Math.atan2(this.y - pivotY, this.x - pivotX));
-		this.angle     = this.normalize360(angleDeg);
+		this.angle     = this.normalize360(this.getLocalAngle());
 		this.lastAngle = this.angle;
-
-		this.lastCursorSpeedX = 0.0D;
-		this.lastCursorSpeedY = 0.0D;
 	}
 
 	public void render(GuiGraphicsExtractor context, float tickProgress, Renderer drawItem) {
-		float renderX = this.getRenderX(tickProgress);
-		float renderY = this.getRenderY(tickProgress);
-		float renderAngle = this.getRenderAngle(tickProgress);
+		MouseHandler mouseHandler = Minecraft.getInstance().mouseHandler;
+		Window window = Minecraft.getInstance().getWindow();
+		//? if >=26.4 {
+		/*double mouseX = mouseHandler.getScaledXPos(window);
+		double mouseY = mouseHandler.getScaledYPos(window);
+		*///?} else {
+		double mouseX = mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
+		double mouseY = mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
+		//?}
+
+		long time = System.nanoTime();
+		this.physics.update(mouseX, mouseY, (time - this.lastFrameTime) / 1.0E9D);
+		this.lastFrameTime = time;
+
+		float renderX = (float) (mouseX + this.physics.getOffsetX());
+		float renderY = (float) (mouseY + this.physics.getOffsetY());
+		float renderAngle = (float) (Math.toDegrees(this.physics.getAngle()) - this.getLocalAngle());
 
 		context.push();
 		context.translate(renderX, renderY, 0F);
@@ -135,10 +138,13 @@ public class CursorItem extends TickElement implements IMovableElement, IRotatab
 
 	public float getRenderAngle(float tickProgress) {
 		float angle = (float) (this.lastAngle + Mth.wrapDegrees(this.angle - this.lastAngle) * tickProgress);
+		return (float) this.normalize360(angle - this.getLocalAngle());
+	}
+
+	private double getLocalAngle() {
 		double localX = this.massCenter.x() - this.grabPos.x();
 		double localY = this.massCenter.y() - this.grabPos.y();
-		double localAngle = Math.toDegrees(Math.atan2(localY, localX));
-		return (float) this.normalize360(angle - localAngle);
+		return Math.toDegrees(Math.atan2(localY, localX));
 	}
 
 	public float getRenderX(float tickProgress) {
@@ -158,91 +164,20 @@ public class CursorItem extends TickElement implements IMovableElement, IRotatab
 	}
 
 	public void tick(IMovableElement pivot) {
+		super.tick();
+
+		this.lastX     = this.x;
+		this.lastY     = this.y;
 		this.lastAngle = this.angle;
 
-		super.tick();
-		this.applyNativeSpeed();
+		this.x     = pivot.getX() + this.physics.getOffsetX();
+		this.y     = pivot.getY() + this.physics.getOffsetY();
+		this.angle = this.normalize360(Math.toDegrees(this.physics.getAngle()));
 
-		this.applyPivotImpulse(pivot);
-		this.goBack(pivot);
-
-		this.angle = this.normalize360(this.calculateAngleFromCursor2Item(pivot));
-	}
-
-	private void applyNativeSpeed() {
 		this.lastSpeedX = this.speedX;
 		this.lastSpeedY = this.speedY;
-
-		this.speedX = this.x - this.lastX;
-		this.speedY = this.y - this.lastY;
-
-		double braking = this.physicsConfig.getBraking();
-		this.speedX *= braking;
-		this.speedY *= braking;
-
-		this.speedY += 0.5D * this.physicsConfig.getGravity();
-
-		this.lastX = this.x;
-		this.lastY = this.y;
-
-		this.x += this.speedX;
-		this.y += this.speedY;
-	}
-
-	private float calculateAngleFromCursor2Item(IMovableElement pivot) {
-		double pivotX = pivot.getX();
-		double pivotY = pivot.getY();
-
-		double relativeX = this.x - pivotX;
-		double relativeY = this.y - pivotY;
-		return (float) Math.toDegrees(Math.atan2(relativeY, relativeX));
-	}
-
-	private void goBack(IMovableElement pivot) {
-		double pivotX = pivot.getX();
-		double pivotY = pivot.getY();
-
-		double relativeX = this.x - pivotX;
-		double relativeY = this.y - pivotY;
-		double distance = Math.sqrt(relativeX * relativeX + relativeY * relativeY);
-
-		if (distance != 0.0) {
-			double difference = (this.radius - distance) / distance;
-			this.x += relativeX * difference;
-			this.y += relativeY * difference;
-		}
-	}
-
-	private void applyPivotImpulse(IMovableElement pivot) {
-		double cursorSpeedX = pivot.getSpeedX();
-		double cursorSpeedY = pivot.getSpeedY();
-		double pivotX = pivot.getX();
-		double pivotY = pivot.getY();
-
-		double cursorAccelerationX = cursorSpeedX - this.lastCursorSpeedX;
-		double cursorAccelerationY = cursorSpeedY - this.lastCursorSpeedY;
-
-		this.lastCursorSpeedX = cursorSpeedX;
-		this.lastCursorSpeedY = cursorSpeedY;
-
-		double relativeX = this.x - pivotX;
-		double relativeY = this.y - pivotY;
-		double distance = Math.sqrt(relativeX * relativeX + relativeY * relativeY);
-
-		if (distance > 1e-6) {
-			relativeX /= distance;
-			relativeY /= distance;
-
-			double dx = -relativeY;
-			double dy = relativeX;
-
-			double acceleration = cursorAccelerationX * dx + cursorAccelerationY * dy;
-
-			double impulse = 0.1 * this.physicsConfig.getCursorImpulseInheritCoefficient();
-
-			this.x += dx * acceleration * impulse;
-			this.y += dy * acceleration * impulse;
-		}
+		this.speedX     = this.x - this.lastX;
+		this.speedY     = this.y - this.lastY;
 	}
 
 	public boolean isItemChanged(Item item) {
