@@ -7,11 +7,36 @@
 	"${mod_id}.modmenu.group.main.name": "Main",
 	"${mod_id}.modmenu.group.main.description": "Main settings.",
 
+	"${mod_id}.modmenu.group.items_list.name": "Items List",
+	"${mod_id}.modmenu.group.items_list.description": "Lets you choose which items will be animated on the cursor.",
+
 	"${mod_id}.modmenu.option.mod_enabled.name": "Mod Enabled",
 	"${mod_id}.modmenu.option.mod_enabled.description": "If enabled, you will see item interactions in your inventory; if disabled, won't.",
 
+	"${mod_id}.modmenu.option.item_delay.name": "Item Delay (ms)",
+	"${mod_id}.modmenu.option.item_delay.description": "How far the item lags behind the cursor, in milliseconds. 0 — the item follows the cursor without any delay.",
+
+	"${mod_id}.modmenu.option.decorations_mode.name": "Count & Durability Bar",
+	"${mod_id}.modmenu.option.decorations_mode.description": "How the item count and the durability bar behave on the moving item.\n\n§lRotate§r — both rotate with the item.\n§lStatic Bar§r — only the durability bar stays still.\n§lStatic Count§r — only the count stays still.\n§lStatic§r — both stay still.",
+	"${mod_id}.modmenu.option.decorations_mode.rotate": "Rotate",
+	"${mod_id}.modmenu.option.decorations_mode.static_bar": "Static Bar",
+	"${mod_id}.modmenu.option.decorations_mode.static_count": "Static Count",
+	"${mod_id}.modmenu.option.decorations_mode.static": "Static",
+
 	"${mod_id}.modmenu.option.debug_mode_enabled.name": "Debug Mode Enabled",
 	"${mod_id}.modmenu.option.debug_mode_enabled.description": "If enabled, you will see some debug info; if disabled, won't.",
+
+	"${mod_id}.modmenu.option.items_list_mode.name": "List Mode",
+	"${mod_id}.modmenu.option.items_list_mode.description": "How the items list is applied. Whitelist — only items in the list will be animated; Blacklist — items in the list won't be animated.",
+	"${mod_id}.modmenu.option.items_list_mode.disabled": "Disabled",
+	"${mod_id}.modmenu.option.items_list_mode.whitelist": "Whitelist",
+	"${mod_id}.modmenu.option.items_list_mode.blacklist": "Blacklist",
+
+	"${mod_id}.modmenu.option.items_list.name": "List",
+	"${mod_id}.modmenu.option.items_list.description": "Write item ids here. You can take it from item's tooltip (with F3 + H enabled). Use space to separate ids.\n\nYou can also write a tag, for example §e#minecraft:swords§r, or a whole mod, for example §ecreate:*§r.",
+
+	"${mod_id}.modmenu.option.items_list_select.name": "Select",
+	"${mod_id}.modmenu.option.items_list_select.description": "Opens a screen where you can select items for the list. Selected items will be added to the list above, deselected ones will be removed from it. Only available while you are in a world.",
 
 	"${mod_id}.modmenu.option.invalidate_now.name": "Invalidate Cache Now",
 	"${mod_id}.modmenu.option.invalidate_now.description": "Deletes cached physics models (mass center and grab point) of modded items. All data from the cache folder §e\"config/inventory-interactions/cache/\"§r will be deleted.\nThe new physics models are calculated the next time you join a world/server. If you are already in a world, the calculation can be started right away, or you can reload resources with §eF3 + T§r.\n\n§lWhen to use:§r\n1) It may help to update outdated physics models of modded items.\n2) It may help if modded items are held by the wrong point or rotate strangely. If the problem is still there after the recalculation, open an issue on GitHub describing your problem.\n\nIn extreme cases you can delete this folder yourself, if for some reason the mod could not do it. After deleting it, a full restart of your client is recommended.",

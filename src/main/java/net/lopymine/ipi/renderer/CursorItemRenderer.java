@@ -2,26 +2,26 @@ package net.lopymine.ipi.renderer;
 
 import java.util.function.Supplier;
 import lombok.Getter;
-import lombok.experimental.ExtensionMethod;
 import net.lopymine.ip.element.base.IMovableElement;
 import net.lopymine.ip.element.mod.InventoryCursor;
 import net.lopymine.ip.renderer.InventoryParticlesRenderer;
-import net.lopymine.ipi.config.InventoryInteractionsConfig;
+import net.lopymine.ipi.config.*;
 import net.lopymine.ipi.config.model.PhysicsModel;
 import net.lopymine.ipi.resourcepack.manager.PhysicsModelsConfigsManager;
-import net.lopymine.mossylib.extension.DrawContextExtension;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.*;
+import org.jetbrains.annotations.Nullable;
 
 @Getter
-@ExtensionMethod(DrawContextExtension.class)
 public class CursorItemRenderer {
 
 	private static final CursorItemRenderer INSTANCE = new CursorItemRenderer();
 
 	private final CursorItem cursorItem = new CursorItem();
 
+	private boolean rendering;
+	private boolean moving;
 	private boolean spawningCursorParticles;
 
 	private CursorItemRenderer() {
@@ -42,13 +42,19 @@ public class CursorItemRenderer {
 	}
 
 	public boolean shouldAttachParticlesToCursorItem() {
-		return this.spawningCursorParticles && InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled();
+		return this.spawningCursorParticles
+				&& InventoryInteractionsConfig.getInstance().getMainConfig().isModEnabled()
+				&& this.canAnimate(InventoryParticlesRenderer.getInstance().getCursor().getCurrentStack().getItem());
 	}
 
-	public void render(GuiGraphicsExtractor context, ItemStack stack, int mouseX, int mouseY, int originalX, int originalY, Renderer drawItem) {
+	private boolean canAnimate(Item item) {
+		return item != Items.AIR && InventoryInteractionsConfig.getInstance().getItemsConfig().canAnimate(item);
+	}
+
+	public void render(ItemStack stack, int mouseX, int mouseY, Runnable drawFloatingItem) {
 		Item item = stack.getItem();
-		if (item == Items.AIR) {
-			drawItem.run(originalX, originalY);
+		if (!this.canAnimate(item)) {
+			drawFloatingItem.run();
 			return;
 		}
 
@@ -68,7 +74,46 @@ public class CursorItemRenderer {
 		/*float tickProgress = Minecraft.getInstance().getFrameTime();
 		 *///?}
 
-		this.cursorItem.render(context, tickProgress, drawItem);
+		this.cursorItem.update(tickProgress);
+		this.rendering = true;
+		try {
+			drawFloatingItem.run();
+		} finally {
+			this.rendering = false;
+		}
+	}
+
+	public void renderItem(GuiGraphicsExtractor context, int x, int y, Runnable drawItem) {
+		if (!this.rendering || this.moving) {
+			drawItem.run();
+			return;
+		}
+
+		this.moving = true;
+		try {
+			this.cursorItem.renderItem(context, x, y, drawItem);
+		} finally {
+			this.moving = false;
+		}
+	}
+
+	public void renderDecorations(GuiGraphicsExtractor context, ItemStack stack, @Nullable String amountText, DecorationsRenderer drawDecorations) {
+		if (!this.rendering || this.moving) {
+			drawDecorations.run(stack, amountText);
+			return;
+		}
+
+		DecorationsMode mode = InventoryInteractionsConfig.getInstance().getMainConfig().getDecorationsMode();
+		if (mode.isStaticBar() == mode.isStaticCount()) {
+			this.cursorItem.renderDecorations(context, mode.isStaticBar(), () -> drawDecorations.run(stack, amountText));
+			return;
+		}
+
+		this.cursorItem.renderDecorations(context, mode.isStaticBar(), () -> drawDecorations.run(stack, ""));
+		if (amountText != null || stack.getCount() != 1) {
+			String count = amountText != null ? amountText : String.valueOf(stack.getCount());
+			this.cursorItem.renderDecorations(context, mode.isStaticCount(), () -> drawDecorations.run(new ItemStack(Items.STICK), count));
+		}
 	}
 
 	public void update(Item item, IMovableElement pivot) {
@@ -91,9 +136,9 @@ public class CursorItemRenderer {
 		this.cursorItem.tick(pivot);
 	}
 
-	public interface Renderer {
+	public interface DecorationsRenderer {
 
-		void run(int x, int y);
+		void run(ItemStack stack, @Nullable String amountText);
 
 	}
 }

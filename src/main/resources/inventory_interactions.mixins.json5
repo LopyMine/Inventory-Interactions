@@ -5,6 +5,11 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [],
 	"client": [
+		//? if <1.21.5 {
+		/*"RenderSystemMixin",
+		*///?}
+
+		"DrawContextMixin",
 		"HandledScreenMixin",
 		"InventoryCursorMixin",
 		"InventoryParticleMixin",

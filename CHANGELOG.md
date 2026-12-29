@@ -1,1 +1,7 @@
-- Ported to 26.4
+- Fixed flip and jump on fast cursor movements
+- Added items list (whitelist and blacklist) to choose which items are animated, it supports item ids, tags and whole mods
+- Added item delay option, it controls how far the item lags behind the cursor (50 ms by default)
+- Added option to keep the item count and the durability bar still (enabled by default)
+- Added compatibility with mods that move or scale the item on the cursor (Bedrockify, Legacy4J, etc.)
+- Fixed some items being rendered incorrectly or just invisible
+- Fixed particles not appearing in the Inventory Particles editor

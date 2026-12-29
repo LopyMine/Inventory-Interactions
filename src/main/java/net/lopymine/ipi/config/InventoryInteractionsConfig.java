@@ -22,6 +22,7 @@ public class InventoryInteractionsConfig {
 
 	public static final Codec<InventoryInteractionsConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			option("main", InventoryInteractionsMainConfig.getNewInstance(), InventoryInteractionsMainConfig.CODEC, InventoryInteractionsConfig::getMainConfig),
+			option("items_list", InventoryInteractionsItemsConfig.getNewInstance(), InventoryInteractionsItemsConfig.CODEC, InventoryInteractionsConfig::getItemsConfig),
 			option("cache", InventoryInteractionsCacheConfig.getNewInstance(), InventoryInteractionsCacheConfig.CODEC, InventoryInteractionsConfig::getCacheConfig)
 	).apply(instance, InventoryInteractionsConfig::new));
 
@@ -30,6 +31,7 @@ public class InventoryInteractionsConfig {
 	private static InventoryInteractionsConfig INSTANCE;
 	
 	private InventoryInteractionsMainConfig mainConfig;
+	private InventoryInteractionsItemsConfig itemsConfig;
 	private InventoryInteractionsCacheConfig cacheConfig;
 
 	private InventoryInteractionsConfig() {
